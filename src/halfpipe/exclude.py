@@ -78,7 +78,9 @@ class QCDecisionMaker:
         else:
             rating = Rating[rating_str.upper()]
 
-        tags = pmap({tag: self._normalize_value(tag, value) for tag, value in entry.items() if tag != "rating"})
+        tags = pmap(
+            {tag: self._normalize_value(tag, value) for tag, value in entry.items() if tag != "rating" and value is not None}
+        )
 
         self.index[tags].add(rating)
         if "type" in tags:
