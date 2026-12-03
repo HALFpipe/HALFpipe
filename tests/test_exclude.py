@@ -29,6 +29,8 @@ def test_get(tmp_path, tags: Mapping[str, str], decision):
         {
             "sub": "PSY_00",
             "type": "skull_strip_report",
+            # Anatomical ratings may have a null value for "task"
+            "task": None,
             "rating": tags["rating"],
         },
         {
