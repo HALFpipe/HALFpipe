@@ -17,7 +17,7 @@ from ....result.aggregate import aggregate_results, summarize_metadata
 from ....result.base import ResultDict
 from ....utils.hash import b32_digest
 from ....utils.multiprocessing import make_pool_or_null_context
-from .base import aliases
+from .base import select_effect_image
 from .design import DesignBase
 
 
@@ -74,9 +74,7 @@ def map_fixed_effects_aggregate(result: ResultDict, exist_ok: bool = False) -> R
     images = result["images"]
     result["images"] = dict()
 
-    for from_key, to_key in aliases.items():
-        if from_key in images:
-            images[to_key] = images.pop(from_key)
+    select_effect_image(images)
 
     cope_files = images.pop("effect")
     var_cope_files = images.pop("variance")
