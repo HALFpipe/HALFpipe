@@ -4,6 +4,9 @@
 
 from pathlib import Path
 from unittest import TestCase
+
+import pytest
+
 from halfpipe.file_index.bids import BIDSIndex
 from halfpipe.result.base import ResultDict
 from halfpipe.result.bids.images import load_images, save_images
@@ -84,7 +87,7 @@ def test_images(tmp_path: Path):
 
 
 
-def test_falff_mask_roundtrip(tmp_path: Path) -> None:
+def test_falff_mask_roundtrip_and_duplicate_detection(tmp_path: Path) -> None:
     image = tmp_path / "image.nii.gz"
     image.write_bytes(b"synthetic")
     result: ResultDict = {
@@ -97,3 +100,8 @@ def test_falff_mask_roundtrip(tmp_path: Path) -> None:
     (loaded,) = load_images(index)
     assert loaded["images"].keys() == result["images"].keys()
     assert loaded["images"]["falff_mask"] != loaded["images"]["mask"]
+
+    save_images([result], tmp_path / "second")
+    index.update(BIDSIndex().put(tmp_path / "second" / "derivatives" / "halfpipe"))
+    with pytest.raises(ValueError, match="derivatives with the same tags"):
+        load_images(index)
