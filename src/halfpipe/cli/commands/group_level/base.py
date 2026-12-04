@@ -16,6 +16,8 @@ def select_effect_image(images: dict[str, ImageValue]) -> None:
     for key in ("falff", "alff", "reho"):
         if key in images:
             images["effect"] = images.pop(key)
+            if key == "falff" and "falff_mask" in images:
+                images["mask"] = images.pop("falff_mask")
             return
 
 variable_schema = VariableSchema()

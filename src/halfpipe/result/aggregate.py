@@ -113,8 +113,12 @@ def merge_data(elements: Iterable[Element]) -> ResultDict:
         "metadata": dict(),
     }
     for key in keys:
-        values = [element.data.get(key) for element in sorted_elements]
         field_name, attribute_name = key
+        if key == ("images", "falff_mask"):
+            # Older derivatives stored only a shared mask.
+            values = [element.data.get(key, element.data.get(("images", "mask"))) for element in sorted_elements]
+        else:
+            values = [element.data.get(key) for element in sorted_elements]
         if field_name in ["images"] or attribute_name in source_attribute_names:
             values = list(collapse(values))
 
