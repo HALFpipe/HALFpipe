@@ -66,12 +66,18 @@ def apply_aggregate(
 
 
 def map_fixed_effects_aggregate(result: ResultDict, exist_ok: bool = False) -> ResultDict:
+    images = result["images"]
+    if "falff" in images and ("variance" not in images or any(path is None for path in images["variance"])):
+        raise ValueError(
+            "Cannot aggregate fALFF across runs or sessions with fixed effects without variance maps. "
+            "Supply one fALFF map per subject or select a single run or session."
+        )
+
     key = b32_digest(result)[:8]
 
     model_directory = Path.cwd() / f"model-{key}"
     model_directory.mkdir(exist_ok=exist_ok, parents=True)
 
-    images = result["images"]
     result["images"] = dict()
 
     select_effect_image(images)
