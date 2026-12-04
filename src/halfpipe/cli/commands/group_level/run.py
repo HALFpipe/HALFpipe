@@ -21,9 +21,6 @@ from .connectivity import apply_xdf
 from .derived import apply_derived
 from .design import DesignBase, apply_from_arguments, apply_from_spec
 
-aliases = dict(reho="effect", falff="effect", alff="effect")
-
-
 def run(arguments: Namespace):
     """Top level method for the group-level command"""
     if arguments.output_directory is not None:
