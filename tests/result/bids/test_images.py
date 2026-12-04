@@ -4,7 +4,6 @@
 
 from pathlib import Path
 from unittest import TestCase
-
 from halfpipe.file_index.bids import BIDSIndex
 from halfpipe.result.base import ResultDict
 from halfpipe.result.bids.images import load_images, save_images
@@ -82,3 +81,19 @@ def test_images(tmp_path: Path):
     test_case.assertDictEqual(result2["vals"], loaded_result2["vals"])
     test_case.assertDictEqual(result2["metadata"], loaded_result2["metadata"])
     assert result2["images"].keys() == loaded_result2["images"].keys()
+
+
+
+def test_falff_mask_roundtrip(tmp_path: Path) -> None:
+    image = tmp_path / "image.nii.gz"
+    image.write_bytes(b"synthetic")
+    result: ResultDict = {
+        "tags": {"sub": "01", "feature": "rest"},
+        "images": {"falff": image, "falff_mask": image, "mask": image},
+    }
+
+    save_images([result], tmp_path / "first")
+    index = BIDSIndex().put(tmp_path / "first" / "derivatives" / "halfpipe")
+    (loaded,) = load_images(index)
+    assert loaded["images"].keys() == result["images"].keys()
+    assert loaded["images"]["falff_mask"] != loaded["images"]["mask"]

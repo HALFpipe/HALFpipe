@@ -25,3 +25,17 @@ def test_select_effect_image(measures: tuple[str, ...], expected: str) -> None:
 
     assert images["effect"] == [Path(f"{expected}.nii.gz")]
     assert images["mask"] is mask
+
+
+@pytest.mark.parametrize("measure", ["alff", "falff"])
+def test_select_effect_image_uses_measure_mask(measure: str) -> None:
+    images = {
+        measure: [Path(f"{measure}.nii.gz")],
+        "mask": [Path("mask.nii.gz")],
+        "falff_mask": [Path("falff_mask.nii.gz")],
+    }
+
+    select_effect_image(images)
+
+    expected = "falff_mask.nii.gz" if measure == "falff" else "mask.nii.gz"
+    assert images["mask"] == [Path(expected)]

@@ -14,6 +14,7 @@ from numpy import typing as npt
 from halfpipe.model.feature import Feature
 from halfpipe.utils.nipype import run_workflow
 from halfpipe.workflows.features.falff import compute_falff, init_falff_wf
+from halfpipe.workflows.memory import MemoryCalculator
 
 
 def test_compute_falff(tmp_path: Path):
@@ -104,3 +105,20 @@ def test_falff_wf(tmp_path: Path):
 
     falff = nib.nifti1.load(falff_file).get_fdata()
     np.testing.assert_allclose(falff, target, atol=1e-6)
+
+
+
+def test_falff_workflow_uses_validity_mask(tmp_path: Path) -> None:
+    wf = init_falff_wf(
+        workdir=tmp_path,
+        feature=Feature("falff", "falff", smoothing=None, zscore=True),
+        memcalc=MemoryCalculator(0.01, 0.01, 0.01, 0.01),
+    )
+
+    def connections(source: str, target: str) -> list[tuple[str, str]]:
+        return wf._graph.edges[wf.get_node(source), wf.get_node(target)]["connect"]
+
+    assert ("mask_file", "mask") in connections("falff", "smooth_falff")
+    assert ("mask_file", "mask") in connections("falff", "zscore_falff")
+    assert ("mask_file", "falff_mask") in connections("falff", "make_resultdicts")
+    assert ("mask", "mask") in connections("inputnode", "make_resultdicts")

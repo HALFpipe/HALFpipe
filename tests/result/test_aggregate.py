@@ -275,3 +275,12 @@ def test_aggregate_many() -> None:
     aggregated, non_aggregated = aggregate_results(results, across_key="run")
     assert len(aggregated) == n
     assert len(non_aggregated) == n
+
+
+def test_falff_mask_falls_back_to_shared_mask_for_older_derivatives() -> None:
+    inputs: list[ResultDict] = [
+        {"tags": {"sub": "a"}, "images": {"falff": "a", "mask": "old-mask"}},
+        {"tags": {"sub": "b"}, "images": {"falff": "b", "mask": "new-mask", "falff_mask": "valid-mask"}},
+    ]
+    (result,), _ = aggregate_results(inputs, "sub")
+    assert result["images"]["falff_mask"] == ["old-mask", "valid-mask"]

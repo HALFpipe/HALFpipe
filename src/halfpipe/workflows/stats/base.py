@@ -154,7 +154,7 @@ def init_stats_wf(
 
     # extract fields from the aggregated data structure
     # ExtractFromResultdict tries the last alias first.
-    aliases = dict(effect=["reho", "alff", "falff"])
+    aliases = dict(effect=["reho", "alff", "falff"], mask=["falff_mask"])
     extract_from_resultdict = MapNode(
         ExtractFromResultdict(keys=[model.across, *statmaps], aliases=aliases),
         iterfield="indict",
