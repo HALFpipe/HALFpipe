@@ -104,6 +104,11 @@ def _load_result(file_index: FileIndex, tags: Mapping[str, str | None]) -> Resul
         if key is None:
             continue
 
+        if key in {"alff", "falff", "falff_mask"} and key in result["images"]:
+            raise ValueError(
+                f"Found multiple {key} derivatives with the same tags. "
+                "Select input directories that contain a single copy, or give preprocessing variants distinct tags."
+            )
         result["images"][key] = path
 
     if not has_sidecar_keys.isdisjoint(result["images"].keys()):

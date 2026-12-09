@@ -114,7 +114,7 @@ def init_falff_wf(
 
     # Setup results
     make_resultdicts = pe.Node(
-        MakeResultdicts(tagkeys=["feature"], imagekeys=["alff", "falff", "mask"]),
+        MakeResultdicts(tagkeys=["feature"], imagekeys=["alff", "falff", "mask", "falff_mask"]),
         name="make_resultdicts",
     )
     if feature is not None:
@@ -172,16 +172,18 @@ def init_falff_wf(
     workflow.connect(stddev_filtered, "out_file", falff, "filtered_file")
     workflow.connect(stddev_unfiltered, "out_file", falff, "unfiltered_file")
 
+    workflow.connect(falff, "mask_file", make_resultdicts, "falff_mask")
+
     # Smooth and scale falff
     smooth_falff = pe.MapNode(LazyBlurToFWHM(outputtype="NIFTI_GZ"), iterfield="in_file", name="smooth_falff")
     workflow.connect(falff, "falff_file", smooth_falff, "in_file")
-    workflow.connect(inputnode, "mask", smooth_falff, "mask")
+    workflow.connect(falff, "mask_file", smooth_falff, "mask")
     workflow.connect(inputnode, "fwhm", smooth_falff, "fwhm")
 
     if feature.zscore:
         zscore_falff = pe.MapNode(ZScore(), iterfield="in_file", name="zscore_falff", mem_gb=memcalc.volume_std_gb)
         workflow.connect(smooth_falff, "out_file", zscore_falff, "in_file")
-        workflow.connect(inputnode, "mask", zscore_falff, "mask")
+        workflow.connect(falff, "mask_file", zscore_falff, "mask")
         workflow.connect(zscore_falff, "out_file", make_resultdicts, "falff")
     else:
         workflow.connect(smooth_falff, "out_file", make_resultdicts, "falff")

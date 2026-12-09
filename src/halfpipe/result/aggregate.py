@@ -69,6 +69,12 @@ def group_expand(groups: dict[Index, set[Element]]) -> dict[Index, set[Element]]
     for index, elements in groups.items():
         expanded_groups[index] |= elements
 
+    amplitude_groups = {
+        index
+        for index, elements in groups.items()
+        if any(("images", measure) in element.data for element in elements for measure in ("alff", "falff"))
+    }
+
     with tqdm(desc="Expanding groups", total=len(indices)) as progress_bar:
         while len(indices) > 0:
             target = indices.pop()
@@ -76,6 +82,11 @@ def group_expand(groups: dict[Index, set[Element]]) -> dict[Index, set[Element]]
             candidates = indices.copy()
             for candidate in candidates:
                 if candidate == target:
+                    continue
+
+                # A missing setting must not bridge two preprocessing variants.
+                amplitude_group = target in amplitude_groups or candidate in amplitude_groups
+                if amplitude_group and target.get("setting") != candidate.get("setting"):
                     continue
 
                 keys = set(target.keys()).intersection(candidate.keys())
@@ -90,6 +101,10 @@ def group_expand(groups: dict[Index, set[Element]]) -> dict[Index, set[Element]]
 
                 expanded_groups[index] |= target_elements
                 expanded_groups[index] |= candidate_elements
+                if amplitude_group:
+                    amplitude_groups.discard(target)
+                    amplitude_groups.discard(candidate)
+                    amplitude_groups.add(index)
 
                 indices.remove(candidate)
                 indices.add(index)
@@ -113,8 +128,12 @@ def merge_data(elements: Iterable[Element]) -> ResultDict:
         "metadata": dict(),
     }
     for key in keys:
-        values = [element.data.get(key) for element in sorted_elements]
         field_name, attribute_name = key
+        if key == ("images", "falff_mask"):
+            # Older derivatives stored only a shared mask.
+            values = [element.data.get(key, element.data.get(("images", "mask"))) for element in sorted_elements]
+        else:
+            values = [element.data.get(key) for element in sorted_elements]
         if field_name in ["images"] or attribute_name in source_attribute_names:
             values = list(collapse(values))
 
@@ -145,6 +164,14 @@ def aggregate_results(
         tags: dict[str, Any] = {across_key: [element.across_value for element in sorted_elements]}
         tags |= index
         u = merge_data(sorted_elements)
+        if {"alff", "falff"} & u["images"].keys():
+            settings = u["metadata"].get("setting", [])
+            known_settings = {freeze(setting) for setting in settings if setting is not None}
+            if len(known_settings) > 1:
+                raise ValueError(
+                    "ALFF/fALFF inputs have different preprocessing settings within one model. "
+                    "Select a single preprocessing variant or give each variant a distinct feature or setting tag."
+                )
         u["tags"] |= tags
 
         if len(elements) > 1:

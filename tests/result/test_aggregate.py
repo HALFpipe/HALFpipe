@@ -275,3 +275,36 @@ def test_aggregate_many() -> None:
     aggregated, non_aggregated = aggregate_results(results, across_key="run")
     assert len(aggregated) == n
     assert len(non_aggregated) == n
+
+
+def test_amplitude_grouping_keeps_setting_tags_separate() -> None:
+    inputs: list[ResultDict] = [
+        {"tags": {"sub": "a", "feature": "rest", "setting": "gsr"}, "images": {"falff": "a"}},
+        {"tags": {"sub": "b", "feature": "rest", "setting": "nogsr"}, "images": {"falff": "b"}},
+        {"tags": {"sub": "c", "feature": "rest"}, "images": {"falff": "c"}},
+    ]
+    groups, singletons = aggregate_results(inputs, "sub")
+    assert groups == []
+    assert {tuple(result["tags"]["sub"]) for result in singletons} == {("a",), ("b",), ("c",)}
+
+
+def test_amplitude_grouping_rejects_conflicting_sidecars() -> None:
+    inputs: list[ResultDict] = [
+        {
+            "tags": {"sub": subject, "feature": "rest"},
+            "images": {"falff": f"{subject}.nii.gz"},
+            "metadata": {"setting": {"confounds_removal": confounds}},
+        }
+        for subject, confounds in [("a", ["global_signal"]), ("b", [])]
+    ]
+    with pytest.raises(ValueError, match="different preprocessing settings"):
+        aggregate_results(inputs, "sub")
+
+
+def test_falff_mask_falls_back_to_shared_mask_for_older_derivatives() -> None:
+    inputs: list[ResultDict] = [
+        {"tags": {"sub": "a"}, "images": {"falff": "a", "mask": "old-mask"}},
+        {"tags": {"sub": "b"}, "images": {"falff": "b", "mask": "new-mask", "falff_mask": "valid-mask"}},
+    ]
+    (result,), _ = aggregate_results(inputs, "sub")
+    assert result["images"]["falff_mask"] == ["old-mask", "valid-mask"]
