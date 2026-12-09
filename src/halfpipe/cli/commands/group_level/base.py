@@ -18,6 +18,7 @@ def select_effect_image(images: dict[str, ImageValue]) -> None:
             images["effect"] = images.pop(key)
             return
 
+
 variable_schema = VariableSchema()
 contrast_schema = ModelContrastSchema()
 filter_schema = FilterSchema()
