@@ -42,7 +42,6 @@ def test_select_effect_image_uses_measure_mask(measure: str) -> None:
     assert images["mask"] == [Path(expected)]
 
 
-
 def test_fixed_effects_falff_requires_variance() -> None:
     with pytest.raises(ValueError, match="Cannot aggregate fALFF across runs or sessions"):
         map_fixed_effects_aggregate({"images": {"falff": [Path("run-1.nii.gz"), Path("run-2.nii.gz")]}})

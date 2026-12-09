@@ -86,7 +86,6 @@ def test_images(tmp_path: Path):
     assert result2["images"].keys() == loaded_result2["images"].keys()
 
 
-
 def test_falff_mask_roundtrip_and_duplicate_detection(tmp_path: Path) -> None:
     image = tmp_path / "image.nii.gz"
     image.write_bytes(b"synthetic")

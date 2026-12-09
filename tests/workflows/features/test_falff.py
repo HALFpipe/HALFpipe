@@ -107,7 +107,6 @@ def test_falff_wf(tmp_path: Path):
     np.testing.assert_allclose(falff, target, atol=1e-6)
 
 
-
 def test_falff_workflow_uses_validity_mask(tmp_path: Path) -> None:
     wf = init_falff_wf(
         workdir=tmp_path,
