@@ -22,7 +22,7 @@ from ....stats.algorithms import modelfit_aliases
 from ....stats.fit import fit
 from ....utils.data_frame import combine_first
 from ....utils.format import format_tags
-from .base import aliases
+from .base import select_effect_image
 from .design import DesignBase
 from .export import Atlas, DiscreteAtlas, ProbabilisticAtlas, export
 
@@ -62,9 +62,7 @@ class BetweenBase:
         # Rename the images to what the fit method expects
         images: dict[str, list[Path]] = result["images"]
         result["images"] = dict()
-        for from_key, to_key in aliases.items():
-            if from_key in images:
-                images[to_key] = images.pop(from_key)
+        select_effect_image(images)
         # Extract the relevant keys from the image dictionary
         cope_paths = images["effect"]
         var_cope_paths = images.get("variance")
