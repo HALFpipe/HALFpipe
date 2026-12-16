@@ -78,6 +78,7 @@ class ICAAROMAComponentsFactory(Factory):
         hierarchy.append(vwf)
 
         if connect:
+            inputnode.inputs.bold_file = self.ctx.bids_database.to_bids(source_file)
             inputnode.inputs.tags = self.ctx.database.tags(source_file)
             self.ctx.database.fillmetadata("repetition_time", [source_file])
             inputnode.inputs.repetition_time = self.ctx.database.metadata(source_file, "repetition_time")
