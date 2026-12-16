@@ -78,6 +78,7 @@ def init_ica_aroma_components_wf(
     inputnode = pe.Node(
         niu.IdentityInterface(
             fields=[
+                "bold_file",
                 "confounds_file",
                 "alt_bold_file_std",
                 "alt_bold_mask_std",
@@ -141,7 +142,10 @@ def init_ica_aroma_components_wf(
 
     workflow.connect(inputnode, "confounds_file", ica_aroma_wf, "inputnode.confounds")
 
-    # Disconnect existing source_file inputs and connect alt_bold_file_std from inputnode
+    # Name the outputs after the run's BIDS file, like fMRIPrep does. The resampled
+    # BOLD file can't be used for this: for multi-echo data it is named after
+    # fMRIPrep's optimal combination, which has no subject in its file name.
+    # A multi-echo run is named after its first echo, so the echo is removed
     ds_nodes = [
         "ds_report_ica_aroma",
         "ds_components",
@@ -152,8 +156,8 @@ def init_ica_aroma_components_wf(
     for node_name in ds_nodes:
         node = ica_aroma_wf.get_node(node_name)
         if node is not None:
-            # Directly connect alt_bold_file, which we generate ourselves in  init_alt_bold_std_trans_wf
-            workflow.connect(inputnode, "alt_bold_file_std", node, "source_file")
+            workflow.connect(inputnode, "bold_file", node, "source_file")
+            node.inputs.dismiss_entities = ["echo"]
             workflow.connect(inputnode, "alt_bold_mask_std", node, "bold_mask_std")
 
     # remove dummy scans from outputs
