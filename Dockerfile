@@ -17,6 +17,18 @@ RUN --mount=type=cache,target=/opt/conda/pkgs \
     --channel https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public \
     "python=3.12" "nodejs" "sqlite" "halfpipe" "git-annex=*=nodep*"
 
+# The Conda f2c build calls math functions without declaring a dependency on libm.
+RUN --mount=type=cache,target=/opt/conda/pkgs \
+    conda create --yes --prefix /tmp/halfpipe-build-tools --override-channels --channel conda-forge patchelf && \
+    patchelf=/tmp/halfpipe-build-tools/bin/patchelf && \
+    library=/opt/conda/envs/fmriprep/lib/libf2c.so && \
+    if ! "$patchelf" --print-needed "$library" | grep -Fxq libm.so.6; then \
+        cp -p "$library" "$library.patched" && \
+        "$patchelf" --add-needed libm.so.6 "$library.patched" && \
+        mv "$library.patched" "$library"; \
+    fi && \
+    "$patchelf" --print-needed "$library" | grep -Fx libm.so.6
+
 RUN conda clean --yes --all --force-pkgs-dirs && \
     find /opt/conda -type f -name "*.a" -delete
 
