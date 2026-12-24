@@ -191,8 +191,13 @@ connections = {
         attr="fallback",
     ),
     "motion_xfm": Connection(
+        # Head motion transforms that still need to be applied to bold_minimal.
+        # Take them from the same output as bold_minimal, like fMRIPrep's own
+        # resampling does. For multi-echo data, bold_minimal is the optimal
+        # combination, which is already motion corrected, so fMRIPrep leaves this
+        # undefined to avoid correcting twice.
         source="bold_wf",
-        path=("bold_fit_wf", "outputnode"),
+        path=("bold_native_wf", "outputnode"),
         attr="motion_xfm",
     ),
     "sdc_method": Connection(
